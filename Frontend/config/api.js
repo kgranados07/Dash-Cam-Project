@@ -1,6 +1,6 @@
 // Use your computer's LAN IP instead of localhost when testing on a physical device.
-//export const API_BASE_URL = "https://dash-cam-project.onrender.com";
-export const API_BASE_URL = "http://172.19.112.144:3000";
+export const API_BASE_URL = "https://dash-cam-project.onrender.com";
+//export const API_BASE_URL = "http://172.19.112.144:3000";
 export function getTicketEvidenceUrl(ticket) {
   const evidencePath = ticket?.evidence_path;
   if (typeof evidencePath !== "string" || !evidencePath.trim()) return null;
