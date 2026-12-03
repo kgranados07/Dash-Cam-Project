@@ -1,4 +1,5 @@
 """Build and upload confirmed traffic violations as tickets."""
+import base64
 import json
 import math
 import os
@@ -67,4 +68,37 @@ def post_ticket(ticket, api_url=None, timeout=5):
         ) from exc
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Could not POST ticket to {api_url}: {exc}") from exc
+
+
+def post_ticket_evidence(ticket_id, image_bytes, api_url=None, timeout=10):
+    """Upload a JPEG screenshot and associate it with an existing ticket."""
+    if isinstance(ticket_id, bool) or not isinstance(ticket_id, int) or ticket_id <= 0:
+        raise ValueError("ticket_id must be a positive integer")
+    if not isinstance(image_bytes, bytes) or not image_bytes:
+        raise ValueError("image_bytes must contain a non-empty image")
+
+    tickets_url = api_url or os.getenv(
+        "TICKET_API_URL", "https://dash-cam-project.onrender.com/tickets"
+    )
+    evidence_url = f"{tickets_url.rstrip('/')}/{ticket_id}/evidence"
+    body = json.dumps({
+        "image_base64": base64.b64encode(image_bytes).decode("ascii")
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        evidence_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response_body = response.read().decode("utf-8")
+            return json.loads(response_body) if response_body else {}
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"Evidence API returned HTTP {exc.code}: {error_body}"
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not POST evidence to {evidence_url}: {exc}") from exc
 

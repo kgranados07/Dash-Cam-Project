@@ -34,6 +34,18 @@ exports.insert = async (ticket) => {
     });
 };
 
+exports.updateEvidencePath = async (id, evidencePath) => {
+    await db.ready;
+    return new Promise((resolve, reject) => {
+        db.run("UPDATE tickets SET evidence_path = ? WHERE id = ?", [evidencePath, id], function (err) {
+            if (err) return reject(err);
+            if (this.changes === 0) return resolve(null);
+            db.get("SELECT * FROM tickets WHERE id = ?", [id],
+                (selectErr, row) => selectErr ? reject(selectErr) : resolve(row));
+        });
+    });
+};
+
 exports.updatePaidStatus = async (id, isPaid) => {
     await db.ready;
     return new Promise((resolve, reject) => {

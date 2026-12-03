@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     street_loc TEXT,
     price REAL,
     is_paid INTEGER DEFAULT 0,
-    inrealtime TEXT
+    inrealtime TEXT,
+    evidence_path TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (

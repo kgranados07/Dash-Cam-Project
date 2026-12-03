@@ -1,5 +1,9 @@
 // Presentation layer: the controller does NOT access the DB directly, this delegates to the service
 const TicketService = require("../1_business/ticketService");
+const fs = require("fs");
+const path = require("path");
+
+const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
 
 exports.getTickets = async (req, res) => {
     try {
@@ -45,6 +49,43 @@ exports.postTicket = async (req, res) => {
         }
         console.error("POST ticket error:", err.message);
         return res.status(500).json({ message: "Could not save ticket" });
+    }
+};
+
+exports.uploadEvidence = async (req, res) => {
+    const ticketId = Number(req.params.id);
+    if (!Number.isSafeInteger(ticketId) || ticketId <= 0) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+    }
+
+    const encodedImage = req.body?.image_base64;
+    if (typeof encodedImage !== "string" || !encodedImage) {
+        return res.status(400).json({ message: "image_base64 is required" });
+    }
+
+    const image = Buffer.from(encodedImage, "base64");
+    const isJpeg = image.length >= 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+    if (image.length > MAX_EVIDENCE_BYTES || !isJpeg) {
+        return res.status(400).json({ message: "Evidence must be a JPEG no larger than 5 MB" });
+    }
+
+    try {
+        const ticket = await TicketService.getTicketById(ticketId);
+        if (!ticket) return res.status(404).json({ message: "Ticket not found" });
+
+        const evidenceDirectory = path.join(__dirname, "..", "uploads", "tickets");
+        const filename = `ticket_${ticketId}.jpg`;
+        const filePath = path.join(evidenceDirectory, filename);
+        await fs.promises.mkdir(evidenceDirectory, { recursive: true });
+        await fs.promises.writeFile(filePath, image);
+
+        const evidencePath = `/uploads/tickets/${filename}`;
+        const updatedTicket = await TicketService.attachEvidence(ticketId, evidencePath);
+        if (!updatedTicket) return res.status(404).json({ message: "Ticket not found" });
+        return res.json(updatedTicket);
+    } catch (err) {
+        console.error("POST ticket evidence error:", err.message);
+        return res.status(500).json({ message: "Could not save ticket evidence" });
     }
 };
 

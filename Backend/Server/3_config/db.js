@@ -29,7 +29,8 @@ db.ready = new Promise((resolve, reject) => {
             ["frame", "INTEGER"], ["inrealtime", "TEXT"]
         ])
             .then(() => ensureColumns("tickets", [
-                ["is_paid", "INTEGER DEFAULT 0"], ["inrealtime", "TEXT"]
+                ["is_paid", "INTEGER DEFAULT 0"], ["inrealtime", "TEXT"],
+                ["evidence_path", "TEXT"]
             ]))
             .then(() => {
                 console.log("Database initialized.");

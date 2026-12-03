@@ -12,6 +12,17 @@ exports.getTicketById = async (id) => {
 
 exports.getTickets = async () => TicketRepo.findAll();
 
+exports.attachEvidence = async (id, evidencePath) => {
+    const ticketId = Number(id);
+    if (!Number.isSafeInteger(ticketId) || ticketId <= 0) {
+        throw new Error("Invalid ticket: id must be a positive integer");
+    }
+    if (typeof evidencePath !== "string" || !evidencePath.startsWith("/uploads/tickets/")) {
+        throw new Error("Invalid ticket: evidence path is invalid");
+    }
+    return TicketRepo.updateEvidencePath(ticketId, evidencePath);
+};
+
 exports.updatePaidStatus = async (id, isPaid) => {
     const ticketId = Number(id);
     const paidValue = Number(isPaid);

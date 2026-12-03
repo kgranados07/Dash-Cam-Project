@@ -4,10 +4,12 @@ import queue
 import threading
 from datetime import datetime
 
+import cv2
+
 from record import record_segments
 from analyze import analyze_video
 from events import create_event, post_event, Event
-from tickets import Ticket, post_ticket
+from tickets import Ticket, post_ticket, post_ticket_evidence
 
 
 OUTPUT_DIR = "recordings"
@@ -29,7 +31,33 @@ TICKET_RULES = {
 }
 
 
-def submit_violation_ticket(violation, event, price, user_id=None):
+def extract_frame_jpeg(video_path, frame_number):
+    """Read one frame from a recorded segment and encode it as JPEG bytes."""
+    if not video_path or frame_number is None:
+        raise ValueError("video_path and frame_number are required for evidence")
+
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        cap.release()
+        raise RuntimeError(f"Could not open evidence video: {video_path}")
+
+    try:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, max(0, int(frame_number) - 1))
+        ok, frame = cap.read()
+        if not ok:
+            raise RuntimeError(f"Could not read evidence frame {frame_number}")
+        encoded, image = cv2.imencode(
+            ".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85]
+        )
+        if not encoded:
+            raise RuntimeError("Could not encode evidence frame as JPEG")
+        return image.tobytes()
+    finally:
+        cap.release()
+
+
+def submit_violation_ticket(violation, event, price, user_id=None,
+                            video_path=None, frame_number=None):
     """Upload a ticket for a violation already confirmed by detection logic."""
     if not isinstance(event, Event):
         raise TypeError("event must be an Event")
@@ -40,7 +68,19 @@ def submit_violation_ticket(violation, event, price, user_id=None):
         user_id=event.user_id if user_id is None else user_id,
         inrealtime=event.inrealtime,
     )
-    return post_ticket(ticket)
+    ticket_result = post_ticket(ticket)
+    ticket_id = ticket_result.get("id") if isinstance(ticket_result, dict) else None
+    if ticket_id is None:
+        print("Ticket created, but the server did not return an ID for evidence upload.", flush=True)
+        return ticket_result
+
+    try:
+        image_bytes = extract_frame_jpeg(video_path, frame_number)
+        evidence_result = post_ticket_evidence(ticket_id, image_bytes)
+        print(f"Ticket screenshot uploaded to server: {evidence_result}", flush=True)
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:
+        print(f"Ticket {ticket_id} was created, but its screenshot upload failed: {exc}", flush=True)
+    return ticket_result
 
 
 class DwellViolationTracker:
@@ -51,7 +91,7 @@ class DwellViolationTracker:
         self.segment_offsets = {}
         self.active = {}
 
-    def process(self, detection, event):
+    def process(self, detection, event, video_path=None):
         normalized = "".join(
             character for character in event.event_type.lower()
             if character.isalnum()
@@ -101,7 +141,13 @@ class DwellViolationTracker:
         if dwell_seconds >= threshold and not state["ticket_sent"]:
             state["ticket_sent"] = True
             event.inrealtime = datetime.now().astimezone().isoformat(timespec="milliseconds")
-            return submit_violation_ticket(violation, event, price)
+            return submit_violation_ticket(
+                violation,
+                event,
+                price,
+                video_path=video_path,
+                frame_number=detection.get("frame"),
+            )
 
         return None
 
@@ -219,7 +265,7 @@ def main():
                         result = post_event(event)
                         print(f"Event sent to server: {result}", flush=True)
 
-                        ticket = dwell_tracker.process(detection, event)
+                        ticket = dwell_tracker.process(detection, event, video_path=item)
                         if ticket is not None:
                             print(f"Ticket sent to server: {ticket}", flush=True)
                     except (ValueError, RuntimeError) as exc:
@@ -252,7 +298,7 @@ def main():
                             result = post_event(event)
                             print(f"Event sent to server: {result}", flush=True)
 
-                            ticket = dwell_tracker.process(detection, event)
+                            ticket = dwell_tracker.process(detection, event, video_path=item)
                             if ticket is not None:
                                 print(f"Ticket sent to server: {ticket}", flush=True)
                         except (ValueError, RuntimeError) as exc:
