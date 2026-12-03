@@ -6,13 +6,19 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  Image,
 } from "react-native";
-import { fetchTickets, updateTicketPayment } from "./config/api";
+import {
+  fetchTickets,
+  getTicketEvidenceUrl,
+  updateTicketPayment,
+} from "./config/api";
 
 export default function App() {
   const [screen, setScreen] = useState("Camera");
   const [tickets, setTickets] = useState([]);
   const [selectedTicket, setSelectedTicket] = useState(null);
+  const [evidenceLoadError, setEvidenceLoadError] = useState(false);
   const [filter, setFilter] = useState("All");
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
   const [isSavingPayment, setIsSavingPayment] = useState(false);
@@ -45,6 +51,7 @@ export default function App() {
 
   function openTicket(ticket) {
     setSelectedTicket(ticket);
+    setEvidenceLoadError(false);
     setScreen("Details");
   }
 
@@ -86,6 +93,7 @@ export default function App() {
     filter === "All"
       ? tickets
       : tickets.filter((ticket) => ticket.status === filter);
+  const selectedEvidenceUrl = getTicketEvidenceUrl(selectedTicket);
 
   function getStatusStyle(status) {
     if (status === "Paid") {
@@ -233,10 +241,27 @@ export default function App() {
             style={styles.evidenceBox}
             onPress={showEvidence}
           >
-            <Text style={styles.cameraIcon}>🎥</Text>
-            <Text style={styles.evidenceTitle}>View Evidence</Text>
+            {selectedEvidenceUrl && !evidenceLoadError ? (
+              <Image
+                source={{ uri: selectedEvidenceUrl }}
+                style={styles.evidencePreview}
+                resizeMode="cover"
+                onError={() => setEvidenceLoadError(true)}
+              />
+            ) : (
+              <Text style={styles.cameraIcon}>🖼️</Text>
+            )}
+            <Text style={styles.evidenceTitle}>
+              {selectedEvidenceUrl && !evidenceLoadError
+                ? "View Evidence"
+                : "No Evidence Available"}
+            </Text>
             <Text style={styles.evidenceText}>
-              Tap to view ticket evidence
+              {evidenceLoadError
+                ? "Evidence could not be loaded"
+                : selectedEvidenceUrl
+                ? "Tap to view ticket evidence"
+                : "There is no image attached to this ticket."}
             </Text>
           </TouchableOpacity>
 
@@ -293,14 +318,26 @@ export default function App() {
 
           <Text style={styles.pageTitle}>Ticket Evidence</Text>
 
-          <View style={styles.cameraBox}>
-            <Text style={styles.cameraIcon}>🎥</Text>
-            <Text style={styles.cameraTitle}>No Video Available</Text>
-            <Text style={styles.cameraText}>
-              Video evidence will appear here when it is connected to the
-              backend.
-            </Text>
-          </View>
+          {selectedEvidenceUrl && !evidenceLoadError ? (
+            <Image
+              source={{ uri: selectedEvidenceUrl }}
+              style={styles.fullEvidenceImage}
+              resizeMode="contain"
+              onError={() => setEvidenceLoadError(true)}
+            />
+          ) : (
+            <View style={styles.cameraBox}>
+              <Text style={styles.cameraIcon}>🖼️</Text>
+              <Text style={styles.cameraTitle}>
+                {evidenceLoadError ? "Evidence Could Not Be Loaded" : "No Evidence Available"}
+              </Text>
+              <Text style={styles.cameraText}>
+                {evidenceLoadError
+                  ? "Check that the server is reachable and the evidence file exists."
+                  : "This ticket does not have an evidence image attached."}
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -530,6 +567,20 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 25,
     alignItems: "center",
+    marginVertical: 20,
+  },
+  evidencePreview: {
+    width: "100%",
+    height: 150,
+    borderRadius: 10,
+    marginBottom: 12,
+    backgroundColor: "#CBD5E1",
+  },
+  fullEvidenceImage: {
+    width: "100%",
+    height: 420,
+    backgroundColor: "#E2E8F0",
+    borderRadius: 14,
     marginVertical: 20,
   },
   evidenceTitle: {

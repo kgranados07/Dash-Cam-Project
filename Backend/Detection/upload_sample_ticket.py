@@ -53,7 +53,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--api-url",
-        default="https://dash-cam-project.onrender.com/tickets",
+        #default="https://dash-cam-project.onrender.com/tickets",
+        default="http://localhost:3000/tickets",
         help="Ticket endpoint URL (default: local API; Render is not used by default)",
     )
     args = parser.parse_args()

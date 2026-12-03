@@ -5,9 +5,10 @@ import {
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { updateTicketPayment } from "../config/api";
+import { getTicketEvidenceUrl, updateTicketPayment } from "../config/api";
 
 // Same icon/status maps used in TicketListScreen, kept consistent (Option B style).
 const TICKET_STYLE = {
@@ -26,6 +27,8 @@ export default function TicketDetailScreen({ route, navigation }) {
   const [ticket, setTicket] = useState(route.params.ticket);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const [evidenceLoadError, setEvidenceLoadError] = useState(false);
+  const evidenceUrl = getTicketEvidenceUrl(ticket);
   const ticketStyle = TICKET_STYLE[ticket.type] || {
     icon: "alert-circle-outline",
     color: "#5F5E5A",
@@ -74,8 +77,23 @@ export default function TicketDetailScreen({ route, navigation }) {
         style={styles.evidenceThumb}
         onPress={() => navigation.navigate("Evidence", { ticket })}
       >
-        <Ionicons name="videocam-outline" size={28} color="#999" />
-        <Text style={styles.evidenceHint}>Tap to view evidence</Text>
+        {evidenceUrl && !evidenceLoadError ? (
+          <Image
+            source={{ uri: evidenceUrl }}
+            style={styles.evidenceImage}
+            resizeMode="cover"
+            onError={() => setEvidenceLoadError(true)}
+          />
+        ) : (
+          <Ionicons name="image-outline" size={28} color="#999" />
+        )}
+        <Text style={styles.evidenceHint}>
+          {evidenceUrl
+            ? (evidenceLoadError
+                ? "Evidence could not be loaded"
+                : "Tap to view evidence")
+            : "No evidence available"}
+        </Text>
       </TouchableOpacity>
 
       <View style={styles.infoBlock}>
@@ -132,13 +150,15 @@ const styles = StyleSheet.create({
   },
   statusText: { fontSize: 11, fontWeight: "700" },
   evidenceThumb: {
-    height: 140,
+    minHeight: 140,
     backgroundColor: "#f3f4f6",
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
+    padding: 8,
   },
+  evidenceImage: { width: "100%", height: 140, borderRadius: 10 },
   evidenceHint: { fontSize: 12, color: "#999", marginTop: 6 },
   infoBlock: { marginBottom: 24 },
   infoRow: {
