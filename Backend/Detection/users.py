@@ -58,6 +58,6 @@ def validateUser():
         print(f"Failed to parse JSON: {json_err}")
         return False
 
-#
+
 
 print(validateUser())
