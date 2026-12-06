@@ -26,6 +26,10 @@ export default function App() {
   const [canRetryTickets, setCanRetryTickets] = useState(false);
   const [reloadTicketsKey, setReloadTicketsKey] = useState(0);
 
+  function countTicketsByStatus(status) {
+  return tickets.filter((ticket) => ticket.status === status).length;
+}
+
   useEffect(() => {
     let active = true;
     setIsLoadingTickets(true);
@@ -152,13 +156,11 @@ export default function App() {
               Total tickets: {tickets.length}
             </Text>
             <Text style={styles.summaryText}>
-              Unpaid tickets:{" "}
-              {tickets.filter((ticket) => ticket.status === "Unpaid").length}
+              Unpaid tickets: {countTicketsByStatus("Unpaid")}
             </Text>
             <Text style={styles.summaryText}>
-              Paid tickets:{" "}
-              {tickets.filter((ticket) => ticket.status === "Paid").length}
-            </Text>
+              Paid tickets: {countTicketsByStatus("Paid")}
+          </Text>
           </View>
         </ScrollView>
       )}
