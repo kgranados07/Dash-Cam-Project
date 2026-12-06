@@ -91,12 +91,8 @@ def create_event(detection):
 def _build_event_request(event, api_url):
     payload = event.to_dict() if isinstance(event, Event) else event
     body = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        api_url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    request = configure_req(event, body, api_url)
+
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return _read_json_response(response)
