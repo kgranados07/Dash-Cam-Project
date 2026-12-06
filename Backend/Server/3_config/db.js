@@ -30,7 +30,7 @@ db.ready = new Promise((resolve, reject) => {
         ])
             .then(() => ensureColumns("tickets", [
                 ["is_paid", "INTEGER DEFAULT 0"], ["inrealtime", "TEXT"],
-                ["evidence_path", "TEXT"]
+                ["evidence_path", "TEXT"], ["violation_video_path", "TEXT"]
             ]))
             .then(() => {
                 console.log("Database initialized.");

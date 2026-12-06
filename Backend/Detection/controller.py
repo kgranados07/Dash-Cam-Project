@@ -9,7 +9,7 @@ import cv2
 from record import record_segments
 from analyze import analyze_video
 from events import create_event, post_event, Event
-from tickets import Ticket, post_ticket, post_ticket_evidence
+from tickets import Ticket, post_ticket, post_ticket_evidence, post_ticket_video
 
 
 OUTPUT_DIR = "recordings"
@@ -80,6 +80,12 @@ def submit_violation_ticket(violation, event, price, user_id=None,
         print(f"Ticket screenshot uploaded to server: {evidence_result}", flush=True)
     except (OSError, RuntimeError, TypeError, ValueError) as exc:
         print(f"Ticket {ticket_id} was created, but its screenshot upload failed: {exc}", flush=True)
+
+    try:
+        video_result = post_ticket_video(ticket_id, video_path)
+        print(f"Ticket violation video uploaded to server: {video_result}", flush=True)
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:
+        print(f"Ticket {ticket_id} was created, but its video upload failed: {exc}", flush=True)
     return ticket_result
 
 

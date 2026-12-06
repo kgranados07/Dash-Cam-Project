@@ -88,20 +88,28 @@ def create_event(detection):
     return new_event
 
 
-def post_event(event: Event, api_url=None, timeout=5):
-    api_url = api_url or os.getenv("EVENT_API_URL", "https://dash-cam-project.onrender.com/events")
+def _build_event_request(event, api_url):
     payload = event.to_dict() if isinstance(event, Event) else event
     body = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
+    return urllib.request.Request(
         api_url,
         data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+
+
+def _read_json_response(response):
+    response_body = response.read().decode("utf-8")
+    return json.loads(response_body) if response_body else {}
+
+
+def post_event(event: Event, api_url=None, timeout=5):
+    api_url = api_url or os.getenv("EVENT_API_URL", "https://dash-cam-project.onrender.com/events")
+    request = _build_event_request(event, api_url)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            response_body = response.read().decode("utf-8")
-            return json.loads(response_body) if response_body else {}
+            return _read_json_response(response)
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"Could not POST event to {api_url}: {exc}") from exc
 

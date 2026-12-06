@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
+const MAX_VIOLATION_VIDEO_BYTES = 100 * 1024 * 1024;
 
 exports.getTickets = async (req, res) => {
     try {
@@ -86,6 +87,38 @@ exports.uploadEvidence = async (req, res) => {
     } catch (err) {
         console.error("POST ticket evidence error:", err.message);
         return res.status(500).json({ message: "Could not save ticket evidence" });
+    }
+};
+
+exports.uploadVideo = async (req, res) => {
+    const ticketId = Number(req.params.id);
+    if (!Number.isSafeInteger(ticketId) || ticketId <= 0) {
+        return res.status(400).json({ message: "Invalid ticket ID" });
+    }
+
+    const video = req.body;
+    const isMp4 = Buffer.isBuffer(video) && video.length >= 12 && video.toString("ascii", 4, 8) === "ftyp";
+    if (!isMp4 || video.length > MAX_VIOLATION_VIDEO_BYTES) {
+        return res.status(400).json({ message: "Violation video must be an MP4 no larger than 100 MB" });
+    }
+
+    try {
+        const ticket = await TicketService.getTicketById(ticketId);
+        if (!ticket) return res.status(404).json({ message: "Ticket not found" });
+
+        const videoDirectory = path.join(__dirname, "..", "uploads", "tickets");
+        const filename = `ticket_${ticketId}.mp4`;
+        const filePath = path.join(videoDirectory, filename);
+        await fs.promises.mkdir(videoDirectory, { recursive: true });
+        await fs.promises.writeFile(filePath, video);
+
+        const videoPath = `/uploads/tickets/${filename}`;
+        const updatedTicket = await TicketService.attachVideo(ticketId, videoPath);
+        if (!updatedTicket) return res.status(404).json({ message: "Ticket not found" });
+        return res.json(updatedTicket);
+    } catch (err) {
+        console.error("POST ticket video error:", err.message);
+        return res.status(500).json({ message: "Could not save ticket video" });
     }
 };
 

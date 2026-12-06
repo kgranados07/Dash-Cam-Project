@@ -12,6 +12,20 @@ app.post("/events", eventController.postEvent);
 app.post("/cameras", cameraController.postCamera);
 app.post("/tickets", ticketController.postTicket);
 app.post("/tickets/:id/evidence", ticketController.uploadEvidence);
+app.post(
+    "/tickets/:id/video",
+    (req, res, next) => {
+        express.raw({ type: "video/mp4", limit: "100mb" })(req, res, (err) => {
+            if (!err) return next();
+            if (err.type === "entity.too.large") {
+                return res.status(413).json({ message: "Violation video must be no larger than 100 MB" });
+            }
+            console.error("POST ticket video request error:", err.message);
+            return res.status(400).json({ message: "Could not read violation video" });
+        });
+    },
+    ticketController.uploadVideo
+);
 app.post("/users", userController.postUser);
 app.get("/events/:id", eventController.getEvent);
 app.get("/tickets", ticketController.getTickets);

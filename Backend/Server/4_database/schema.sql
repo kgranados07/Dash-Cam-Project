@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     price REAL,
     is_paid INTEGER DEFAULT 0,
     inrealtime TEXT,
-    evidence_path TEXT
+    evidence_path TEXT,
+    violation_video_path TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (

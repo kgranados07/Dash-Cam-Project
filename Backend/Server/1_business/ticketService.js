@@ -23,6 +23,17 @@ exports.attachEvidence = async (id, evidencePath) => {
     return TicketRepo.updateEvidencePath(ticketId, evidencePath);
 };
 
+exports.attachVideo = async (id, videoPath) => {
+    const ticketId = Number(id);
+    if (!Number.isSafeInteger(ticketId) || ticketId <= 0) {
+        throw new Error("Invalid ticket: id must be a positive integer");
+    }
+    if (typeof videoPath !== "string" || !videoPath.startsWith("/uploads/tickets/") || !videoPath.endsWith(".mp4")) {
+        throw new Error("Invalid ticket: video path is invalid");
+    }
+    return TicketRepo.updateVideoPath(ticketId, videoPath);
+};
+
 exports.updatePaidStatus = async (id, isPaid) => {
     const ticketId = Number(id);
     const paidValue = Number(isPaid);

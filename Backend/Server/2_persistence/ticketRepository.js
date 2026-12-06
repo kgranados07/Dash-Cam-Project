@@ -46,6 +46,18 @@ exports.updateEvidencePath = async (id, evidencePath) => {
     });
 };
 
+exports.updateVideoPath = async (id, videoPath) => {
+    await db.ready;
+    return new Promise((resolve, reject) => {
+        db.run("UPDATE tickets SET violation_video_path = ? WHERE id = ?", [videoPath, id], function (err) {
+            if (err) return reject(err);
+            if (this.changes === 0) return resolve(null);
+            db.get("SELECT * FROM tickets WHERE id = ?", [id],
+                (selectErr, row) => selectErr ? reject(selectErr) : resolve(row));
+        });
+    });
+};
+
 exports.updatePaidStatus = async (id, isPaid) => {
     await db.ready;
     return new Promise((resolve, reject) => {
